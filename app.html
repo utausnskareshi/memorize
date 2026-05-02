@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="暗記マーカー" />
+<title>暗記マーカー</title>
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icons/icon-192.png" type="image/png" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<link rel="stylesheet" href="./css/app.css?v=1.0.0" />
+</head>
+<body>
+
+<!-- ===== ライブラリ画面 ===== -->
+<section id="view-library" class="view active">
+  <header class="topbar">
+    <h1>📚 教材</h1>
+    <div class="topbar-actions">
+      <button id="btn-search" class="icon-btn" title="検索">🔍</button>
+      <button id="btn-menu" class="icon-btn" title="メニュー">☰</button>
+    </div>
+  </header>
+
+  <div id="search-bar" class="search-bar hidden">
+    <input id="search-input" type="search" placeholder="タイトル・タグで検索..." />
+    <select id="filter-tag"><option value="">すべてのタグ</option></select>
+  </div>
+
+  <div id="library-grid" class="library-grid"></div>
+  <p id="empty-hint" class="empty-hint">
+    まだ教材がありません。<br>下の「+」から追加してみましょう。
+  </p>
+
+  <button id="fab-add" class="fab" title="追加">+</button>
+
+  <!-- 追加メニュー -->
+  <div id="add-sheet" class="sheet hidden">
+    <div class="sheet-inner">
+      <h3>教材を追加</h3>
+      <button class="sheet-btn" id="add-camera">📷 カメラで撮影</button>
+      <button class="sheet-btn" id="add-photo">🖼️ 写真ライブラリから</button>
+      <button class="sheet-btn" id="add-pdf">📄 PDFを取り込み</button>
+      <button class="sheet-btn ghost" id="add-cancel">キャンセル</button>
+    </div>
+  </div>
+
+  <!-- 隠しファイル入力 -->
+  <input id="file-camera" type="file" accept="image/*" capture="environment" hidden />
+  <input id="file-photo"  type="file" accept="image/*" multiple hidden />
+  <input id="file-pdf"    type="file" accept="application/pdf" hidden />
+  <input id="file-import" type="file" accept="application/json" hidden />
+
+  <!-- メニュー -->
+  <div id="menu-sheet" class="sheet hidden">
+    <div class="sheet-inner">
+      <h3>メニュー</h3>
+      <button class="sheet-btn" id="menu-stats">📊 学習統計</button>
+      <button class="sheet-btn" id="menu-tags">🏷️ タグ管理</button>
+      <button class="sheet-btn" id="menu-export">💾 バックアップ書き出し</button>
+      <button class="sheet-btn" id="menu-import">📥 バックアップ読み込み</button>
+      <button class="sheet-btn" id="menu-theme">🌓 テーマ切替</button>
+      <button class="sheet-btn" id="menu-about">ℹ️ アプリについて</button>
+      <button class="sheet-btn ghost" id="menu-close">閉じる</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== エディタ画面 ===== -->
+<section id="view-editor" class="view">
+  <header class="topbar editor-bar">
+    <button id="btn-back" class="icon-btn" title="戻る">←</button>
+    <span id="editor-title" class="title-ellipsis">無題</span>
+    <div class="topbar-actions">
+      <button id="btn-undo" class="icon-btn" title="戻す">↶</button>
+      <button id="btn-redo" class="icon-btn" title="やり直し">↷</button>
+      <button id="btn-toggle-all" class="icon-btn" title="全部見せる/隠す">👁️</button>
+      <button id="btn-quiz" class="icon-btn" title="クイズモード">🎯</button>
+      <button id="btn-more" class="icon-btn" title="その他">⋮</button>
+    </div>
+  </header>
+
+  <!-- ページナビ (PDF用) -->
+  <div id="page-nav" class="page-nav hidden">
+    <button id="page-prev" class="icon-btn">◀</button>
+    <span id="page-label">1/1</span>
+    <button id="page-next" class="icon-btn">▶</button>
+  </div>
+
+  <!-- キャンバス領域 -->
+  <div id="canvas-wrap" class="canvas-wrap">
+    <div id="canvas-stage" class="canvas-stage">
+      <canvas id="canvas-base"></canvas>
+      <canvas id="canvas-marker"></canvas>
+    </div>
+  </div>
+
+  <!-- ツールバー -->
+  <div id="toolbar" class="toolbar">
+    <div class="tool-row">
+      <button class="tool-btn" data-tool="marker" title="マーカー">🖍️</button>
+      <button class="tool-btn" data-tool="highlight" title="蛍光ペン">🟡</button>
+      <button class="tool-btn" data-tool="mosaic" title="モザイク">🟦</button>
+      <button class="tool-btn" data-tool="erase" title="消しゴム">🧽</button>
+      <button class="tool-btn" data-tool="pan" title="移動/ズーム">✋</button>
+      <button class="tool-btn" data-tool="note" title="メモ">📝</button>
+    </div>
+    <div class="tool-row">
+      <div class="color-row" id="color-row"></div>
+      <div class="size-control">
+        <input id="size-range" type="range" min="4" max="200" value="22" />
+        <span id="size-value">22</span>
+      </div>
+      <button id="btn-rotate" class="tool-btn" title="回転">⟳</button>
+    </div>
+  </div>
+
+  <!-- もっと メニュー -->
+  <div id="more-sheet" class="sheet hidden">
+    <div class="sheet-inner">
+      <h3>その他</h3>
+      <button class="sheet-btn" id="more-clear">🗑️ マーカーを全消去</button>
+      <button class="sheet-btn" id="more-rename">✏️ タイトル変更</button>
+      <button class="sheet-btn" id="more-tag">🏷️ タグ編集</button>
+      <button class="sheet-btn" id="more-bookmark">🔖 しおりを切替</button>
+      <button class="sheet-btn" id="more-rotate-page">🔄 ページ回転</button>
+      <button class="sheet-btn" id="more-share">📤 画像として保存</button>
+      <button class="sheet-btn danger" id="more-delete">❌ この教材を削除</button>
+      <button class="sheet-btn ghost" id="more-close">閉じる</button>
+    </div>
+  </div>
+
+  <!-- クイズモードバー -->
+  <div id="quiz-bar" class="quiz-bar hidden">
+    <span id="quiz-progress">0/0</span>
+    <button id="quiz-show" class="tool-btn">見る</button>
+    <button id="quiz-known" class="tool-btn good">○ できた</button>
+    <button id="quiz-unknown" class="tool-btn bad">× もう一度</button>
+    <button id="quiz-exit" class="icon-btn">✖</button>
+  </div>
+</section>
+
+<!-- ===== 統計画面 ===== -->
+<section id="view-stats" class="view">
+  <header class="topbar">
+    <button id="stats-back" class="icon-btn" title="戻る">←</button>
+    <h1>📊 学習統計</h1>
+    <div></div>
+  </header>
+  <div class="stats-body">
+    <div id="stats-summary" class="stats-summary"></div>
+    <h3>教材ごとの学習回数</h3>
+    <div id="stats-list" class="stats-list"></div>
+  </div>
+</section>
+
+<!-- ===== タグ管理画面 ===== -->
+<section id="view-tags" class="view">
+  <header class="topbar">
+    <button id="tags-back" class="icon-btn" title="戻る">←</button>
+    <h1>🏷️ タグ管理</h1>
+    <div></div>
+  </header>
+  <div class="stats-body">
+    <div class="tag-add-row">
+      <input id="tag-input" placeholder="新しいタグ名" />
+      <button id="tag-add">追加</button>
+    </div>
+    <div id="tag-list" class="tag-list"></div>
+  </div>
+</section>
+
+<!-- トースト -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- 簡易ローディング -->
+<div id="loading" class="loading hidden"><div class="spinner"></div><p id="loading-text">読み込み中…</p></div>
+
+<!-- スクリプト (順序重要) -->
+<script src="./js/db.js?v=1.0.0"></script>
+<script src="./js/marker.js?v=1.0.0"></script>
+<script type="module" src="./js/pdf-loader.js?v=1.0.0"></script>
+<script type="module" src="./js/library.js?v=1.0.0"></script>
+<script type="module" src="./js/app.js?v=1.0.0"></script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW reg failed', e));
+  }
+</script>
+</body>
+</html>
